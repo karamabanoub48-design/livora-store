@@ -1,0 +1,1 @@
+{ "name": "livora-store", "private": true, "engines": { "node": ">=20" } }
