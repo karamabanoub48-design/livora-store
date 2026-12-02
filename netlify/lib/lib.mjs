@@ -174,7 +174,7 @@ ${favicon ? `<link rel="icon" href="${esc(favicon)}">` : ""}
 <link rel="preconnect" href="https://octjpxexwkxdtyniqawc.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${FONTS[font]}&display=swap">
 <link rel="stylesheet" href="/style.css">
-<style>:root{--primary:${color};--accent:${accent};--font:'${font}';--logo:${logoPx}px${bgc ? `;--bg:${bgc}` : ""}${/^#[0-9a-fA-F]{6}$/.test(S.price_color || "") ? `;--pricec:${S.price_color}` : ""}}</style>
+<style>:root{--primary:${color};--accent:${accent};--font:'${font}';--logo:${logoPx}px${bgc ? `;--bg:${bgc}` : ""}${/^#[0-9a-fA-F]{6}$/.test(S.price_color || "") ? `;--pricec:${S.price_color}` : ""}${/^#[0-9a-fA-F]{6}$/.test(S.text_color || "") ? `;--ink:${S.text_color}` : ""}}</style>
 ${ld.map(jsonLd).join("\n")}
 </head><body${bodyCls ? ` class="${bodyCls}"` : ""}>
 ${tickerHtml(S)}<header class="top"><a class="brand" href="/">${logo ? `<img src="${esc(logo)}" alt="${esc(name)}" width="40" height="40">` : ""}<span class="name">${esc(name)}</span></a>${S.nav_wholesale === "0" ? "" : `<a class="hl" href="/wholesale">طلب جملة</a>`}<button class="cartbtn" id="cartBtn" aria-label="السلة"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 7H6"/></svg><span id="cartCount" class="cnt">0</span></button></header>
