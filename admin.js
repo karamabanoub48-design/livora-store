@@ -1095,3 +1095,5 @@ async function saveStatuses(){
  }catch(e){flash("stm","خطأ: "+e.message)}
 }
 start();
+/* 2026-12-02 price color + category tile controls */
+(()=>{const o=LKP.product;LKP.product=function(){const r=o.apply(this,arguments);const lk=$("lk"),sv=$("lsave");if(lk&&sv&&!$("pc_box")){const S=D.settings,g=(k,d)=>S[k]!==undefined&&S[k]!==""?S[k]:d;const sel=(k,l,opts)=>`<label>${l}</label><select data-k="${k}">${opts.map(a=>`<option value="${a[0]}"${String(g(k,opts[0][0]))===a[0]?" selected":""}>${a[1]}</option>`).join("")}</select>`;const b=document.createElement("div");b.className="box";b.id="pc_box";b.innerHTML=`<h3>ألوان الأسعار وشكل الأقسام</h3><label>لون السعر</label><input type="color" data-k="price_color" value="${esc(g("price_color","#16a34a"))}">`+sel("cat_shape","شكل صور الأقسام",[["sq","مربع بحواف دائرية"],["circle","دائرة"],["oval","بيضاوي"],["rect","مستطيل"],["tri","مثلث"]])+sel("cat_cols","عدد الأقسام في الصف",[["","تلقائي"],["1","1 (فوق بعض)"],["2","2"],["3","3"],["4","4"]]);sv.parentNode.insertBefore(b,sv)}return r}})();
