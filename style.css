@@ -383,3 +383,7 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
 .catgrid{grid-template-columns:repeat(2,1fr);gap:12px}
 @media(min-width:760px){.catgrid{grid-template-columns:repeat(4,1fr)}}
 .cc img,.ci{border-radius:14px}
+
+.price{color:var(--pricec,var(--primary))}.price.sale{color:var(--pricec,#16a34a)}
+body.cs-circle .cc img{border-radius:50%}body.cs-oval .cc img{aspect-ratio:4/3;border-radius:50%}body.cs-rect .cc img{aspect-ratio:16/10;border-radius:12px}body.cs-tri .cc img{clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:0}
+body.cc1 .catgrid{grid-template-columns:1fr;max-width:520px;margin-inline:auto}body.cc2 .catgrid{grid-template-columns:repeat(2,1fr)}body.cc3 .catgrid{grid-template-columns:repeat(3,1fr)}body.cc4 .catgrid{grid-template-columns:repeat(4,1fr)}
