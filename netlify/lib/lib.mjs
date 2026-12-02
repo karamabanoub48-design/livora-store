@@ -146,7 +146,7 @@ function layout({ req, S, cats, zonesList, title, desc, path, og = {}, ld = [], 
   const font = FONTS[S.font_family] ? S.font_family : "Cairo";
   const bgc = /^#[0-9a-fA-F]{6}$/.test(S.bg_color || "") ? S.bg_color : "";
   const logoPx = { s: 32, m: 40, l: 56 }[S.logo_size] || 40;
-  const bodyCls = [S.product_cols_mobile === "1" ? "pc1" : "", S.card_img === "tall" ? "cimg-tall" : "", S.card_badge === "0" ? "nobadge" : "", S.card_tier === "0" ? "notier" : "", S.card_radius === "l" ? "cr-l" : S.card_radius === "s" ? "cr-s" : ""].filter(Boolean).join(" ");
+  const bodyCls = [S.product_cols_mobile === "1" ? "pc1" : "", S.card_img === "tall" ? "cimg-tall" : "", S.card_badge === "0" ? "nobadge" : "", S.card_tier === "0" ? "notier" : "", S.card_radius === "l" ? "cr-l" : S.card_radius === "s" ? "cr-s" : "", ["circle", "oval", "rect", "tri", "sq"].includes(S.cat_shape) ? "cs-" + S.cat_shape : "", ["1", "2", "3", "4"].includes(S.cat_cols) ? "cc" + S.cat_cols : ""].filter(Boolean).join(" ");
   const logo = safeUrl(S.logo_url), favicon = safeUrl(S.favicon_url) || logo, ogImg = safeUrl(og.image) || safeUrl(S.hero_image_url) || logo;
   const publicS = {}; const zs = zonesList || []; ["store_name", "contact_widget", "cw_phone", "cw_ms", "cw_fb", "cw_ig", "cw_tt", "whatsapp", "meta_pixel_id", "tiktok_pixel_id", "ga_id", "shipping_fee", "free_shipping_min", "payment_methods", "order_done_msg", "ost_on", "ost_banner", "ost_s1", "ost_s2", "ost_s3", "ost_s3d", "ost_foot", "gtm_id", "app_meta_on", "app_tiktok_on", "app_ga_on", "app_gtm_on", "app_meta_capi_on", "primary_color", "accent_color"].forEach(k => (publicS[k] = S[k] || ""));
   const menuCats = (cats || []).filter(c => c.show_menu !== false), footCats = (cats || []).filter(c => c.show_footer === true);
@@ -174,7 +174,7 @@ ${favicon ? `<link rel="icon" href="${esc(favicon)}">` : ""}
 <link rel="preconnect" href="https://octjpxexwkxdtyniqawc.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${FONTS[font]}&display=swap">
 <link rel="stylesheet" href="/style.css">
-<style>:root{--primary:${color};--accent:${accent};--font:'${font}';--logo:${logoPx}px${bgc ? `;--bg:${bgc}` : ""}}</style>
+<style>:root{--primary:${color};--accent:${accent};--font:'${font}';--logo:${logoPx}px${bgc ? `;--bg:${bgc}` : ""}${/^#[0-9a-fA-F]{6}$/.test(S.price_color || "") ? `;--pricec:${S.price_color}` : ""}}</style>
 ${ld.map(jsonLd).join("\n")}
 </head><body${bodyCls ? ` class="${bodyCls}"` : ""}>
 ${tickerHtml(S)}<header class="top"><a class="brand" href="/">${logo ? `<img src="${esc(logo)}" alt="${esc(name)}" width="40" height="40">` : ""}<span class="name">${esc(name)}</span></a>${S.nav_wholesale === "0" ? "" : `<a class="hl" href="/wholesale">طلب جملة</a>`}<button class="cartbtn" id="cartBtn" aria-label="السلة"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 7H6"/></svg><span id="cartCount" class="cnt">0</span></button></header>
