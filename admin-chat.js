@@ -19,7 +19,7 @@ V.aimgr=async function(){
   try{var s=await navigator.mediaDevices.getUserMedia({audio:true});var mt=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg"].find(function(t){return MediaRecorder.isTypeSupported(t)})||"";rec=new MediaRecorder(s,mt?{mimeType:mt}:{});chunks=[];
    rec.ondataavailable=function(e){if(e.data.size)chunks.push(e.data)};
    rec.onstop=async function(){s.getTracks().forEach(function(t){t.stop()});var blob=new Blob(chunks,{type:rec.mimeType||"audio/webm"});rec=null;b.classList.remove("rec");b.textContent="🎤";
-    if(blob.size>6e6){alert("التسجيل طويل. سجل رسالة أقصر.");return}if(blob.size<1500){return}
+    if(blob.size>6e6){alert("التسجيل طويل. سجل رسالة أقصر.");return}if(blob.size<1500){add("a","التسجيل قصير أوي ومسمعتش حاجة. اضغط 🎤 وتكلم كام ثانية وبعدين اضغط ⏹.");return}
     files=files.filter(function(x){return x.m.indexOf("audio")!==0});files.push({m:(blob.type||"audio/webm").split(";")[0],d:await b64(blob)});chips()};
    rec.start();b.classList.add("rec");b.textContent="⏹"}catch(e){alert("مقدرتش أفتح الميكروفون. اسمح للمتصفح بالميكروفون.")}};
  async function send(){
