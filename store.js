@@ -326,20 +326,51 @@
   /* ---------- search: Arabic-tolerant, suggestions with thumbnails ---------- */
   const norm = t => String(t || "").toLowerCase().replace(/[\u064B-\u065F\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\s+/g, " ").trim();
   window.__norm = norm;
-  let all = null, loading = null, tiersAll = {};
+  const stripTags = h => String(h || "").replace(/<[^>]*>/g, " ").replace(/&[a-zA-Z]+;/g, " ").replace(/\s+/g, " ");
+  const skel = w => w.replace(/[اويى]/g, "").replace(/(.)\1+/g, "$1");
+  const editDist = (a, b) => { if (a === b) return 0; const m = a.length, n = b.length; if (Math.abs(m - n) > 2) return 9; let prev = []; for (let j = 0; j <= n; j++) prev[j] = j; for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur } return prev[n] };
+  const SYN = {"منخل":["منخل","مصف","صفاي"],"منخول":["منخل","مصف"],"مناخل":["منخل","مصف"],"مصفاه":["مصف","صفاي"],"مصافي":["مصف","صفاي"],"مصفى":["مصف","صفاي"],"صفايه":["مصف","صفاي"],"ترمس":["ترمس","حراري"],"ترمسه":["ترمس","حراري"],"ممسحه":["ممسح","مساح","شرشوب"],"مسحه":["ممسح","مساح"],"مساحه":["مساح","ممسح"],"شرشوبه":["شرشوب","مساح"],"صنيه":["صيني","طبق"],"صينيه":["صيني","طبق"],"كوبايه":["كوب","مج"],"كوب":["كوب","مج"],"مج":["مج","كوب"],"حله":["حله","طاسه","قدر"],"طاسه":["طاسه","مقلايه"],"مقلايه":["مقلايه","طاسه"],"منظف":["منظف","تنظيف","مزيل"],"مفرمه":["مفرمه","كبه"],"كبه":["كبه","مفرمه"]};
+  let all = null, loading = null, tiersAll = {}, catsMap = {};
   async function loadCatalog() {
     if (all) return; if (loading) return loading;
     loading = (async () => {
       const H = { apikey: window.SUPABASE_KEY }; let out = [];
+      try { const rc = await fetch(window.SUPABASE_URL + "/rest/v1/categories?select=id,name", { headers: H }); (await rc.json()).forEach(c => (catsMap[String(c.id)] = c.name)) } catch (e) {}
       for (let from = 0; ; from += 1000) {
-        const r = await fetch(window.SUPABASE_URL + "/rest/v1/products?select=id,name,slug,price,sale_price,image_url,in_stock,min_order_qty&listed=eq.true&order=created_at.desc", { headers: { ...H, Range: from + "-" + (from + 999) } });
+        const r = await fetch(window.SUPABASE_URL + "/rest/v1/products?select=id,name,slug,price,sale_price,image_url,in_stock,min_order_qty,description,category_id&listed=eq.true&order=created_at.desc", { headers: { ...H, Range: from + "-" + (from + 999) } });
         const d = await r.json(); if (!Array.isArray(d)) break; out = out.concat(d); if (d.length < 1000) break }
       try { const r = await fetch(window.SUPABASE_URL + "/rest/v1/product_price_tiers?select=product_id,min_qty,unit_price&order=min_qty.asc", { headers: H }); (await r.json()).forEach(t => (tiersAll[t.product_id] = tiersAll[t.product_id] || []).push([t.min_qty, +t.unit_price])) } catch (e) {}
-      out.forEach(p => (p._n = norm(p.name))); all = out })();
+      out.forEach(p => { p._n = norm(p.name); p._nw = p._n.split(" "); p._all = norm(p.name + " " + stripTags(p.description) + " " + (catsMap[String(p.category_id)] || "")); p._aw = p._all.split(" ") });
+      all = out })();
     return loading;
   }
+  const tokScore = (t, p) => {
+    const ts = skel(t); let best = 0;
+    for (const w of p._nw) {
+      if (w === t) best = Math.max(best, 4);
+      else if (w.startsWith(t)) best = Math.max(best, 3.2);
+      else if (w.includes(t) && t.length >= 3) best = Math.max(best, 2.2);
+      else if (ts.length >= 3 && skel(w) === ts) best = Math.max(best, 3.0);
+      else if (ts.length >= 2 && skel(w).startsWith(ts)) best = Math.max(best, 2.8);
+      else if (t.length >= 4) { const d = editDist(ts, skel(w)); if (d <= 1) best = Math.max(best, 2.2); else if (t.length >= 6 && d <= 2) best = Math.max(best, 1.6) }
+    }
+    if (best >= 2.8) return best;
+    for (const w of p._aw) {
+      if (w === t || w.startsWith(t)) { best = Math.max(best, 2.4); break }
+      if (t.length >= 4 && editDist(ts, skel(w)) <= 1) { best = Math.max(best, 1.8); break }
+    }
+    return best;
+  };
+  const searchProducts = q => {
+    const raw = norm(q).split(" ").filter(Boolean); if (!raw.length || !all) return { hits: [], near: [] };
+    const groups = raw.map(t => SYN[t] ? SYN[t] : [t]);
+    const scored = all.map(p => { let s = 0, hit = 0; for (const g of groups) { let best = 0; for (let i = 0; i < g.length; i++) { const v = tokScore(g[i], p) * (i === 0 ? 1 : 0.85); if (v > best) best = v } if (best > 0) { hit++; s += best } } return { p, score: s * (hit / groups.length), hit } });
+    const hits = scored.filter(x => x.hit === groups.length && x.score >= 2.2).sort((a, b) => b.score - a.score).map(x => x.p);
+    const near = hits.length ? [] : scored.filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 8).map(x => x.p);
+    return { hits, near };
+  };
   const effPrice = p => (p.sale_price != null && +p.sale_price > 0 && +p.sale_price < +p.price ? +p.sale_price : +p.price);
-  const find = t => { const w = norm(t).split(" ").filter(Boolean); return all.filter(p => w.every(x => p._n.includes(x))) };
+  const find = t => searchProducts(t).hits;
   const q = $("q"), sug = $("sug");
   if (q) {
     q.addEventListener("focus", () => loadCatalog());
@@ -354,8 +385,8 @@
       const card = p => { const pr = effPrice(p), img = safeUrl(p.image_url), t = tiersAll[String(p.id)] || [], out = p.in_stock === false;
         const sl = pr < +p.price; return `<article class="card">${sl ? `<span class="badge">-${Math.round((1 - pr / p.price) * 100)}%</span>` : ""}<a href="/p/${esc(encodeURIComponent(p.slug))}" class="imgl">${img ? `<img src="${esc(img)}" alt="${esc(p.name)}" width="400" height="400" loading="lazy">` : `<div class="ph"></div>`}</a><div class="in"><h3><a href="/p/${esc(encodeURIComponent(p.slug))}">${esc(p.name)}</a></h3><div class="pr"><span class="price${sl ? " sale" : ""}">${fmt(pr)} جنيه</span>${sl ? `<span class="old">${fmt(p.price)}</span>` : ""}</div>${sl ? `<div class="save">وفّر ${fmt(p.price - pr)} جنيه</div>` : ""}${out ? `<button class="btn add" disabled>نفذت الكمية</button>` : `<button class="btn add" data-add data-id="${esc(p.id)}" data-name="${esc(p.name)}" data-price="${pr}" data-image="${esc(img)}" data-slug="${esc(p.slug)}" data-min="${p.min_order_qty || 1}" data-tiers="${esc(JSON.stringify(t))}">أضف للسلة</button>`}</div></article>` };
       const show = async t => { sug.hidden = true; if (!norm(t)) { $("res").hidden = true; $("secs").hidden = false; return }
-        await loadCatalog(); const l = find(t); $("secs").hidden = true; $("res").hidden = false; $("gt").textContent = "نتائج البحث عن: " + t + " (" + l.length + ")";
-        $("grid").innerHTML = l.slice(0, 60).map(card).join("") || `<div class="empty">لا توجد نتائج. جرب كلمة أخرى أو <a href="/wholesale">اطلب منتج غير موجود</a></div>` };
+        await loadCatalog(); const r = searchProducts(t), l = r.hits; $("secs").hidden = true; $("res").hidden = false; $("gt").textContent = "نتائج البحث عن: " + t + " (" + l.length + ")";
+        $("grid").innerHTML = l.slice(0, 60).map(card).join("") || (r.near.length ? `<div class="empty">مفيش نتيجة مطابقة لكلمة "${esc(t)}". أقرب حاجة عندنا:</div>` + r.near.map(card).join("") : `<div class="empty">لا توجد نتائج. جرب كلمة أخرى أو <a href="/wholesale">اطلب منتج غير موجود</a></div>`) };
       $("sf").addEventListener("submit", e => { e.preventDefault(); history.replaceState(null, "", q.value.trim() ? "/?q=" + encodeURIComponent(q.value.trim()) : "/"); show(q.value.trim()) });
       const m = location.search.match(/[?&]q=([^&]+)/); if (m) { q.value = decodeURIComponent(m[1].replace(/\+/g, " ")); show(q.value) }
     }
