@@ -5,6 +5,8 @@ export default async (req, context) => {
     const u = { searchParams: { get: k => L.params(req, context)[k] ?? null } };
     const slug = L.dec(u.searchParams.get("slug") || "");
     const page = Math.max(1, parseInt(u.searchParams.get("page")) || 1);
+    const ALIAS = { "مطبخ": "ترندي", "تنظيف-وأدوات-منزلية": "القسم-المنزلي" };
+    if (slug && ALIAS[slug]) return new Response(null, { status: 301, headers: { Location: "/c/" + encodeURIComponent(ALIAS[slug]), "Cache-Control": "public, max-age=86400" } });
     const [S, cats, Z] = await Promise.all([L.settings(), L.categories(), L.zones()]);
     const b = L.baseUrl(req, S), name = S.store_name || "المتجر";
     let cat = null;
